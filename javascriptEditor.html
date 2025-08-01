@@ -1,0 +1,152 @@
+<html style="background-color:black; color:white;"><head></head><body><h1>Javascript Sandbox:</h1>
+<h3>
+    Inspired by <a href="https://simonewebdesign.it/how-to-make-browser-editor-with-html5-contenteditable/">Simone Vittori's real time editor.</a>
+</h3>
+
+<button onclick="executeCode()" style="width:10%; height:100px; background-color:green; color:white;">
+    EXECUTE
+</button>
+<button onclick="clearConsole()" style="width:10%; height:100px; background-color:green; color:white;">
+    CLEAR CONSOLE
+</button>
+<button onclick="terminate()" style="width:10%; height:100px; background-color:green; color:white;">
+    TERMINATE
+</button>
+<button onclick="saveFile()" style="width:10%; height:100px; background-color:green; color:white;">
+    SAVE
+</button>
+<p style="width:100%;"> Console log:<br> </p>
+<div id="log" style="background-color:black; border:1px solid grey;"></div>
+<textarea id="js" style="background-color:black; color:white; width:100%; height:100%;" contenteditable="">//Execute by pressing CTRL!
+log.textContent = '' // Clear the console log.
+
+var startingHeight = 25
+var fallTime = 0
+console.log('Your hailstone starts at ' + startingHeight + ' meters... &lt;br&gt;Hailstone algorithm... &lt;br&gt;GOOOOOO!!!')
+
+function hailstone(h) {
+    fallTime++
+    console.log(h + ' m')
+    if (h &lt;= 1) {
+        console.log('Thunk!&lt;br&gt;Your hailstone hit the ground after ' + fallTime + ' seconds.')
+        return
+    }
+    else {
+        // Divide by 2 if h is even, otherwise multiply by 3 and add 1:
+        if (h % 2 == 0)
+            h /= 2
+        else
+            h = h*3 + 1
+        // Sleep for 100 milliseconds, then run this function again:
+        setTimeout(() =&gt; {
+          hailstone(h)
+        }, 100);
+    }
+    
+}
+
+hailstone(startingHeight)
+
+// Code run after hailstone() will run before the timeouts are finished!
+// This is because setTimeout() puts the calls that hailstone() makes to itself on a different thread.
+// This is also why terminating the main thread doesn't stop the hailstone.</textarea>
+
+<div id="cloneContainer"></div>
+
+<script>
+function executeCode() {
+    // Remove the old script:
+    var cloneContainer = document.getElementById('cloneContainer')
+    var clone = document.getElementById('scriptClone')
+    if (clone) {
+        clone.parentElement.removeChild(clone)
+    }
+    // Insert the new script:
+    var scriptClone = document.createElement("script");
+    scriptClone.id = 'scriptClone'
+    scriptClone.textContent = js.textContent;
+    cloneContainer.insertBefore(scriptClone, cloneContainer.firstChild);
+}
+const keyCtrl = 17
+const keyTab = 9
+window.addEventListener("keyup", (e) => {
+    //alert('keycode: ' + e.keyCode)
+    if (e.keyCode == keyCtrl) {
+        executeCode()
+    }
+    else {
+        js.innerHTML = js.value
+    }
+});
+// Make TAB actually indent stuff:
+function insertAtCursor(myField, myValue) {
+    //IE support
+    if (document.selection) {
+        myField.focus();
+        const sel = document.selection.createRange();
+        sel.text = myValue;
+    }
+    //MOZILLA and others
+    else if (myField.selectionStart || myField.selectionStart == '0') {
+        var startPos = myField.selectionStart;
+        var endPos = myField.selectionEnd;
+        myField.value = myField.value.substring(0, startPos)
+            + myValue
+            + myField.value.substring(endPos, myField.value.length);
+        myField.selectionStart = startPos + myValue.length; 
+        myField.selectionEnd = startPos + myValue.length;
+    } else {
+        myField.value += myValue;
+    }
+} 
+window.addEventListener("keydown", (e) => {
+    //alert('keycode: ' + e.keyCode)
+    if (e.keyCode == keyTab) {
+        e.preventDefault()
+        insertAtCursor(js, '    ')
+    }
+});
+// Print logs to the screen:
+var old = console.log;
+var logger = document.getElementById('log');
+console.log = function (message) {
+    if (typeof message == 'object') {
+        logger.innerHTML += (JSON && JSON.stringify ? JSON.stringify(message) : message) + '<br />';
+    } else {
+        logger.innerHTML += message + '<br />';
+    }
+    old(message)
+}
+function clearConsole() {
+    logger.innerHTML = ''
+}
+// Print errors to the screen:
+window.onerror = function(message, source, lineno, colno, error) {
+  logger.innerHTML += 'Error on line: ' + lineno + '<br>' + message + '<br>'
+};
+// Terminate an infinite loop:
+function terminate() {
+    throw new Error("Program terminated!");
+}
+// Save your code!
+function saveFile() {
+    // Remove the clone of the script:
+    var cloneContainer = document.getElementById("cloneContainer")
+    cloneContainer.removeChild(cloneContainer.firstChild)
+    // Grab the text contents of the page:
+    var documentText = document.querySelector("html").outerHTML
+    const blob = new Blob([documentText], { type: 'text/html' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    // Set filename from the current URL:
+    link.download = window.location.href.replace(/^.*[\\/]/, '');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(link.href);
+}
+</script>
+
+
+
+</body></html>
